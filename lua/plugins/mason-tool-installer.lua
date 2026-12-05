@@ -15,6 +15,8 @@ return {
 				"yamllint",
 				"markdownlint-cli2",
 				"eslint_d",
+				-- Отладчик Python (nvim-dap-python)
+				"debugpy",
 			},
 			run_on_start = true,
 		})
