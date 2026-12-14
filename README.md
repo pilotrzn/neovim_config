@@ -105,10 +105,29 @@ sudo apt-get install -y \
   интерпретатор проекта определяется:
   - для отладки — `resolve_python` в `lua/plugins/dap-python.lua`
     (`.venv`/`venv`/`.env`/`env` в корне проекта → иначе `python3` из `PATH`, т.е. pyenv-shim);
-  - для LSP — pyright сам ищет виртуальное окружение по стандартным правилам.
-- Если pyright не видит пакеты проекта, включите venv в шелле перед запуском Neovim
-  (`VIRTUAL_ENV` подхватывается автоматически) или добавьте в настройки pyright
-  `python.venvPath` / `python.venv` в `lua/lsp.lua`.
+  - для LSP — pyright берёт `python` из `PATH` процесса, который его запустил
+    (сам `VIRTUAL_ENV` он не читает: при `python` из `.venv/bin` в `PATH` в поиск
+    попадает `.venv/lib/pythonX.Y/site-packages`, без него — системный интерпретатор).
+- Важен **порядок `PATH`**, а не сам факт активации. Если `eval "$(pyenv init --path)"`
+  вызывается в `~/.zshrc`, его shims встают **перед** унаследованным `.venv/bin`, и в
+  дочернем шелле `python`/`pip` указывают на pyenv, а не на venv проекта.
+  В консоли это не видно (`source .venv/bin/activate` выполняется уже после `.zshrc`),
+  а в терминале Neovim — видно: `toggleterm`/`:terminal` запускают новый `zsh`, который
+  заново читает `~/.zshrc`. Лечится переносом `eval "$(pyenv init --path)"` в
+  `~/.zprofile` либо блоком в конце `~/.zshrc`, возвращающим `"$VIRTUAL_ENV/bin"` в
+  начало `PATH`:
+
+  ```zsh
+  # ~/.zshrc — после export PATH="$PYENV_ROOT/bin:$PATH" и eval "$(pyenv init --path)"
+  if [[ -n "$VIRTUAL_ENV" && -d "$VIRTUAL_ENV/bin" ]]; then
+    if [[ ":$PATH:" != ":$VIRTUAL_ENV/bin:"* ]]; then
+      export PATH="$VIRTUAL_ENV/bin:$PATH"
+    fi
+  fi
+  ```
+
+- Если pyright всё равно не видит пакеты проекта, задайте интерпретатор явно:
+  `python.pythonPath` или `python.venvPath` + `python.venv` в `lua/lsp.lua`.
 
 ---
 
